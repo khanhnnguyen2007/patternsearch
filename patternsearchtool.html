@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Country Character Converter</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "Courier New", Courier, monospace;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Courier New", Courier, monospace;
+      background: #111827;
+      color: #e5e7eb;
+      padding: 28px;
+    }
+
+    .box {
+      max-width: 1100px;
+      margin: auto;
+      background: #1f2937;
+      padding: 24px;
+      border-radius: 14px;
+      border: 1px solid #374151;
+    }
+
+    h1, h2, p {
+      margin-top: 0;
+    }
+
+    .controls {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin: 20px 0;
+    }
+
+    input {
+      font-family: "Courier New", Courier, monospace;
+      background: #0f172a;
+      color: #e5e7eb;
+      border: 1px solid #4b5563;
+      border-radius: 8px;
+      padding: 11px 12px;
+      font-size: 16px;
+      width: 120px;
+    }
+
+    button {
+      font-family: "Courier New", Courier, monospace;
+      padding: 12px 18px;
+      font-size: 16px;
+      border: 1px solid #9ca3af;
+      border-radius: 8px;
+      background: #e5e7eb;
+      color: #111827;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background: #d1d5db;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .section {
+      background: #0f172a;
+      border: 1px solid #374151;
+      border-radius: 12px;
+      padding: 16px;
+      max-height: calc(100vh - 260px);
+      min-height: 240px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .section h2 {
+      flex: 0 0 auto;
+    }
+
+    .output {
+      margin: 0;
+      font-size: 15.4px;
+      line-height: 1.55;
+      color: #e5e7eb;
+      overflow: auto;
+      white-space: nowrap;
+      min-height: 0;
+      padding-right: 8px;
+    }
+
+    .patternGroup {
+      width: max-content;
+      margin-bottom: 4px;
+    }
+
+    .patternHeader {
+      display: grid;
+      grid-template-columns: 22px max-content 3ch;
+      column-gap: 10px;
+      align-items: center;
+      white-space: nowrap;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .dropBtn {
+      width: 20px;
+      height: 20px;
+      padding: 0;
+      border-radius: 4px;
+      border: 1px solid #111827;
+      color: #111827;
+      font-size: 13px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .dropBtn:hover {
+      filter: brightness(1.15);
+    }
+
+    .converted {
+      letter-spacing: 0.08em;
+      white-space: pre;
+    }
+
+    .country {
+      white-space: nowrap;
+      opacity: 0.9;
+    }
+
+    .count {
+      text-align: right;
+      opacity: 0.85;
+    }
+
+    .matches {
+      padding-left: 42px;
+      opacity: 0.9;
+      line-height: 1.6;
+    }
+
+    .matches.hidden {
+      display: none;
+    }
+
+    .matchItem {
+      white-space: nowrap;
+    }
+
+    .hint {
+      color: #cbd5e1;
+    }
+
+    @media (max-width: 800px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .section {
+        max-height: 45vh;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>Country Character Converter</h1>
+    <p class="hint">Keeps the character you type, changes everything else to <b>_</b>, keeps spaces, and sorts shortest to longest.</p>
+
+    <div class="controls">
+      <label for="keepChar">Keep character:</label>
+      <input id="keepChar" maxlength="1" value="A" />
+      <button onclick="convertCountries()">Convert</button>
+      <button id="toggleAllUnderscore" onclick="toggleAllUnderscoreRows()">Hide blanks</button>
+    </div>
+
+    <div class="grid">
+      <div class="section">
+        <h2>No spaces (<span id="noSpacesCountryCount">0</span>)</h2>
+        <div class="output" id="noSpacesOutput">Click Convert.</div>
+      </div>
+
+      <div class="section">
+        <h2>With spaces (<span id="withSpacesCountryCount">0</span>)</h2>
+        <div class="output" id="withSpacesOutput">Click Convert.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const countries = [
+      "CHAD",
+      "CUBA",
+      "FIJI",
+      "IRAN",
+      "IRAQ",
+      "LAOS",
+      "MALI",
+      "OMAN",
+      "PERU",
+      "TOGO",
+      "BENIN",
+      "CHILE",
+      "MALTA",
+      "CHINA",
+      "CONGO",
+      "EGYPT",
+      "GABON",
+      "GHANA",
+      "HAITI",
+      "INDIA",
+      "ITALY",
+      "JAPAN",
+      "KENYA",
+      "LIBYA",
+      "NAURU",
+      "NEPAL",
+      "NIGER",
+      "PALAU",
+      "QATAR",
+      "SAMOA",
+      "SPAIN",
+      "SUDAN",
+      "SYRIA",
+      "TONGA",
+      "YEMEN",
+      "ANGOLA",
+      "BELIZE",
+      "BHUTAN",
+      "BOSNIA",
+      "BRAZIL",
+      "BRUNEI",
+      "CANADA",
+      "CYPRUS",
+      "FRANCE",
+      "GAMBIA",
+      "GREECE",
+      "GUINEA",
+      "GUYANA",
+      "ISRAEL",
+      "JORDAN",
+      "KOSOVO",
+      "KUWAIT",
+      "LATVIA",
+      "MALAWI",
+      "MEXICO",
+      "MONACO",
+      "NORWAY",
+      "PANAMA",
+      "POLAND",
+      "RUSSIA",
+      "RWANDA",
+      "SERBIA",
+      "SWEDEN",
+      "TAIWAN",
+      "TURKEY",
+      "TUVALU",
+      "UGANDA",
+      "ZAMBIA",
+      "ALBANIA",
+      "ALGERIA",
+      "ANDORRA",
+      "ANTIGUA",
+      "ARMENIA",
+      "AUSTRIA",
+      "BAHAMAS",
+      "BAHRAIN",
+      "BELARUS",
+      "BELGIUM",
+      "BOLIVIA",
+      "BURUNDI",
+      "COMOROS",
+      "CROATIA",
+      "DENMARK",
+      "ECUADOR",
+      "ERITREA",
+      "ESTONIA",
+      "FINLAND",
+      "GEORGIA",
+      "GERMANY",
+      "GRENADA",
+      "HUNGARY",
+      "ICELAND",
+      "IRELAND",
+      "JAMAICA",
+      "LEBANON",
+      "LESOTHO",
+      "LIBERIA",
+      "MOLDOVA",
+      "MOROCCO",
+      "MYANMAR",
+      "NAMIBIA",
+      "NIGERIA",
+      "ROMANIA",
+      "SENEGAL",
+      "SOMALIA",
+      "TUNISIA",
+      "UKRAINE",
+      "URUGUAY",
+      "VANUATU",
+      "VIETNAM",
+      "BARBADOS",
+      "BOTSWANA",
+      "BULGARIA",
+      "CAMBODIA",
+      "CAMEROON",
+      "COLOMBIA",
+      "DJIBOUTI",
+      "DOMINICA",
+      "ESWATINI",
+      "ETHIOPIA",
+      "HONDURAS",
+      "KIRIBATI",
+      "MALAYSIA",
+      "MALDIVES",
+      "MONGOLIA",
+      "PAKISTAN",
+      "PARAGUAY",
+      "PORTUGAL",
+      "SLOVAKIA",
+      "SLOVENIA",
+      "SURINAME",
+      "TANZANIA",
+      "THAILAND",
+      "ZIMBABWE",
+      "ARGENTINA",
+      "PALESTINE",
+      "AUSTRALIA",
+      "GUATEMALA",
+      "INDONESIA",
+      "LITHUANIA",
+      "MAURITIUS",
+      "NICARAGUA",
+      "SINGAPORE",
+      "SRI LANKA",
+      "VENEZUELA",
+      "AZERBAIJAN",
+      "BANGLADESH",
+      "CABO VERDE",
+      "CAPE VERDE",
+      "COSTA RICA",
+      "KAZAKHSTAN",
+      "KYRGYZSTAN",
+      "LUXEMBOURG",
+      "MADAGASCAR",
+      "MAURITANIA",
+      "MICRONESIA",
+      "MONTENEGRO",
+      "MOZAMBIQUE",
+      "SAN MARINO",
+      "SEYCHELLES",
+      "TAJIKISTAN",
+      "UZBEKISTAN",
+      "AFGHANISTAN",
+      "EL SALVADOR",
+      "IVORY COAST",
+      "NETHERLANDS",
+      "NEW ZEALAND",
+      "NORTH KOREA",
+      "PHILIPPINES",
+      "SAINT LUCIA",
+      "SOUTH KOREA",
+      "SOUTH SUDAN",
+      "SWITZERLAND",
+      "BURKINA FASO",
+      "SAUDI ARABIA",
+      "SIERRA LEONE",
+      "SOUTH AFRICA",
+      "TURKMENISTAN",
+      "VATICAN CITY",
+      "LIECHTENSTEIN",
+      "UNITED STATES",
+      "CZECH REPUBLIC",
+      "UNITED KINGDOM",
+      "NORTH MACEDONIA",
+      "SOLOMON ISLANDS",
+      "MARSHALL ISLANDS",
+      "PAPUA NEW GUINEA",
+      "DOMINICAN REPUBLIC",
+      "TRINIDAD AND TOBAGO",
+      "UNITED ARAB EMIRATES"
+    ];
+
+    let showAllUnderscoreRows = true;
+
+    function convertName(name, keepChar) {
+      const target = keepChar.toLowerCase();
+
+      return name
+        .split("")
+        .map(char => {
+          if (char === " ") return " ";
+          if (char.toLowerCase() === target) return char;
+          return "_";
+        })
+        .join("");
+    }
+
+    function escapeHTML(text) {
+      return text
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function isOnlyUnderscoresAndSpaces(text) {
+      return /^[ _]*$/.test(text);
+    }
+
+    function patternInfo(pattern) {
+      const positions = [];
+
+      for (let i = 0; i < pattern.length; i++) {
+        if (pattern[i] !== "_" && pattern[i] !== " ") {
+          positions.push(i);
+        }
+      }
+
+      return {
+        length: pattern.length,
+        first: positions.length ? positions[0] : Infinity,
+        amount: positions.length,
+        positions
+      };
+    }
+
+    function comparePatterns(patternA, patternB) {
+      const a = patternInfo(patternA);
+      const b = patternInfo(patternB);
+
+      if (a.length !== b.length) return a.length - b.length;
+
+
+      if (a.first !== b.first) return a.first - b.first;
+      if (a.amount !== b.amount) return a.amount - b.amount;
+
+      for (let i = 1; i < Math.max(a.positions.length, b.positions.length); i++) {
+        const posA = a.positions[i] ?? Infinity;
+        const posB = b.positions[i] ?? Infinity;
+        if (posA !== posB) return posA - posB;
+      }
+
+      return patternA.localeCompare(patternB);
+    }
+
+    function getCountColor(count) {
+      if (count > 13) return "#e5e7eb";
+
+      const min = 4;
+      const max = 13;
+      const clamped = Math.max(min, Math.min(max, count));
+      const percent = (clamped - min) / (max - min);
+      const hue = 120 - (120 * percent);
+
+      return `hsl(${hue}, 85%, 55%)`;
+    }
+
+    function getMatchColor(count) {
+      const min = 1;
+      const max = 6;
+      const clamped = Math.max(min, Math.min(max, count));
+      const percent = (clamped - min) / (max - min);
+      const hue = 120 - (120 * percent);
+
+      return `hsl(${hue}, 85%, 55%)`;
+    }
+
+    function formatRows(list, keepChar) {
+      const groups = new Map();
+      let visibleCountries = 0;
+
+      list.forEach(country => {
+        const pattern = convertName(country, keepChar);
+
+        if (!showAllUnderscoreRows && isOnlyUnderscoresAndSpaces(pattern)) {
+          return;
+        }
+
+        visibleCountries++;
+
+        if (!groups.has(pattern)) {
+          groups.set(pattern, []);
+        }
+
+        groups.get(pattern).push(country);
+      });
+
+      const rows = [...groups.entries()]
+        .sort((a, b) => comparePatterns(a[0], b[0]))
+        .map(([pattern, matches], index) => {
+          matches.sort((a, b) => a.localeCompare(b));
+
+          const safePattern = escapeHTML(pattern);
+          const matchList = matches
+            .map(country => `<div class="matchItem">${escapeHTML(country)}</div>`)
+            .join("");
+          const id = `group-${keepChar.charCodeAt(0)}-${pattern.length}-${index}-${Math.random().toString(36).slice(2)}`;
+
+          return `
+            <div class="patternGroup">
+              <div class="patternHeader">
+                <button class="dropBtn" style="background: ${getMatchColor(matches.length)}" title="${matches.length} match(es)" onclick="togglePatternGroup('${id}', this)">▸</button>
+                <span class="converted">${safePattern}</span>
+                <span class="count" style="color: ${getCountColor(pattern.length)}">${pattern.length}</span>
+              </div>
+              <div class="matches hidden" id="${id}">${matchList}</div>
+            </div>
+          `;
+        })
+        .join("");
+
+      return {
+        html: rows || "<div>No matching countries.</div>",
+        countryTotal: visibleCountries,
+        patternTotal: groups.size
+      };
+    }
+
+    function togglePatternGroup(id, button) {
+      const matches = document.getElementById(id);
+      matches.classList.toggle("hidden");
+      button.textContent = matches.classList.contains("hidden") ? "▸" : "▾";
+    }
+
+    function toggleAllUnderscoreRows() {
+      showAllUnderscoreRows = !showAllUnderscoreRows;
+      document.getElementById("toggleAllUnderscore").textContent = showAllUnderscoreRows
+        ? "Hide blanks"
+        : "Show blanks";
+      convertCountries();
+    }
+
+    function convertCountries() {
+      const keepChar = document.getElementById("keepChar").value || "a";
+
+      const noSpaces = countries.filter(country => !country.includes(" "));
+      const withSpaces = countries.filter(country => country.includes(" "));
+
+      const noSpacesResult = formatRows(noSpaces, keepChar);
+      const withSpacesResult = formatRows(withSpaces, keepChar);
+
+      document.getElementById("noSpacesOutput").innerHTML = noSpacesResult.html;
+      document.getElementById("withSpacesOutput").innerHTML = withSpacesResult.html;
+      document.getElementById("noSpacesCountryCount").textContent = noSpacesResult.countryTotal;
+      document.getElementById("withSpacesCountryCount").textContent = withSpacesResult.countryTotal;
+    }
+
+    convertCountries();
+  </script>
+</body>
+</html>
