@@ -16,15 +16,21 @@
       background: #111827;
       color: #e5e7eb;
       padding: 28px;
+      height: 100vh;
+      overflow: hidden;
     }
 
     .box {
       max-width: 1100px;
+      height: calc(100vh - 56px);
       margin: auto;
       background: #1f2937;
       padding: 24px;
       border-radius: 14px;
       border: 1px solid #374151;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
     }
 
     h1, h2, p {
@@ -54,15 +60,25 @@
       font-family: "Courier New", Courier, monospace;
       padding: 12px 18px;
       font-size: 16px;
-      border: 1px solid #9ca3af;
+      border: 1px solid #4b5563;
       border-radius: 8px;
-      background: #e5e7eb;
-      color: #111827;
+      background: #0f172a;
+      color: #e5e7eb;
       cursor: pointer;
       font-weight: bold;
     }
 
     button:hover {
+      background: #1e293b;
+    }
+
+    button.switchOn {
+      background: #e5e7eb;
+      color: #111827;
+      border-color: #cbd5e1;
+    }
+
+    button.switchOn:hover {
       background: #d1d5db;
     }
 
@@ -70,6 +86,8 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 20px;
+      flex: 1;
+      min-height: 0;
     }
 
     .section {
@@ -77,8 +95,7 @@
       border: 1px solid #374151;
       border-radius: 12px;
       padding: 16px;
-      max-height: calc(100vh - 260px);
-      min-height: 240px;
+      min-height: 0;
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -124,10 +141,31 @@
       font-size: 13px;
       line-height: 1;
       cursor: pointer;
+      position: relative;
     }
 
     .dropBtn:hover {
       filter: brightness(1.15);
+    }
+
+    #tooltip {
+      position: fixed;
+      background: #0f172a;
+      color: #e5e7eb;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-size: 12px;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.04s ease;
+      z-index: 999999;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+    }
+
+    #tooltip.visible {
+      opacity: 1;
     }
 
     .converted {
@@ -168,9 +206,6 @@
         grid-template-columns: 1fr;
       }
 
-      .section {
-        max-height: 45vh;
-      }
     }
   </style>
 </head>
@@ -181,7 +216,7 @@
 
     <div class="controls">
       <label for="keepChar">Keep character:</label>
-      <input id="keepChar" maxlength="1" value="A" />
+      <input id="keepChar" maxlength="1" placeholder="A" value="" />
       <button onclick="convertCountries()">Convert</button>
       <button id="toggleAllUnderscore" onclick="toggleAllUnderscoreRows()">Hide blanks</button>
     </div>
@@ -198,6 +233,7 @@
       </div>
     </div>
   </div>
+  <div id="tooltip"></div>
 
   <script>
     const countries = [
@@ -508,12 +544,13 @@
           const matchList = matches
             .map(country => `<div class="matchItem">${escapeHTML(country)}</div>`)
             .join("");
-          const id = `group-${keepChar.charCodeAt(0)}-${pattern.length}-${index}-${Math.random().toString(36).slice(2)}`;
+          const charId = keepChar ? keepChar.charCodeAt(0) : "blank";
+          const id = `group-${charId}-${pattern.length}-${index}-${Math.random().toString(36).slice(2)}`;
 
           return `
             <div class="patternGroup">
               <div class="patternHeader">
-                <button class="dropBtn" style="background: ${getMatchColor(matches.length)}" title="${matches.length} match(es)" onclick="togglePatternGroup('${id}', this)">▸</button>
+                <button class="dropBtn" style="background: ${getMatchColor(matches.length)}" onmouseenter="showTooltip(event, '${matches.length} ${matches.length === 1 ? 'match' : 'matches'}')" onmousemove="moveTooltip(event)" onmouseleave="hideTooltip()" onclick="togglePatternGroup('${id}', this)">▸</button>
                 <span class="converted">${safePattern}</span>
                 <span class="count" style="color: ${getCountColor(pattern.length)}">${pattern.length}</span>
               </div>
@@ -530,6 +567,23 @@
       };
     }
 
+    function showTooltip(event, text) {
+      const tooltip = document.getElementById("tooltip");
+      tooltip.textContent = text;
+      tooltip.classList.add("visible");
+      moveTooltip(event);
+    }
+
+    function moveTooltip(event) {
+      const tooltip = document.getElementById("tooltip");
+      tooltip.style.left = `${event.clientX + 12}px`;
+      tooltip.style.top = `${event.clientY + 12}px`;
+    }
+
+    function hideTooltip() {
+      document.getElementById("tooltip").classList.remove("visible");
+    }
+
     function togglePatternGroup(id, button) {
       const matches = document.getElementById(id);
       matches.classList.toggle("hidden");
@@ -538,14 +592,16 @@
 
     function toggleAllUnderscoreRows() {
       showAllUnderscoreRows = !showAllUnderscoreRows;
-      document.getElementById("toggleAllUnderscore").textContent = showAllUnderscoreRows
+      const button = document.getElementById("toggleAllUnderscore");
+      button.textContent = showAllUnderscoreRows
         ? "Hide blanks"
         : "Show blanks";
+      button.classList.toggle("switchOn", !showAllUnderscoreRows);
       convertCountries();
     }
 
     function convertCountries() {
-      const keepChar = document.getElementById("keepChar").value || "a";
+      const keepChar = document.getElementById("keepChar").value;
 
       const noSpaces = countries.filter(country => !country.includes(" "));
       const withSpaces = countries.filter(country => country.includes(" "));
